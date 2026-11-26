@@ -1,0 +1,15 @@
+{
+ "name": "Éditeur QHSE Quest",
+ "short_name": "QHSE Éditeur",
+ "start_url": "editeur.html",
+ "display": "standalone",
+ "background_color": "#1b232c",
+ "theme_color": "#1b232c",
+ "icons": [
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml"
+  }
+ ]
+}
