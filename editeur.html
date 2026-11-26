@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Éditeur QHSE Quest</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#1b232c">
+<style>
+:root{--bg:#1b232c;--bg2:#232d38;--steel:#2c3845;--line:#46566a;--ink:#eef2f5;--ink2:#b8c3cf;--mute:#8595a6;--yel:#f2b705;--grn:#3fae5a;--red:#d9483b;--blue:#3c8dde}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 'Segoe UI',system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:14px;padding:10px 18px;background:#141a20;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header h1{font-size:1.25rem;margin:0;letter-spacing:.3px}
+header h1 span{color:var(--yel)}
+#status{flex:1;color:var(--ink2);font-size:.88rem}
+.btn{border:1px solid var(--line);background:var(--steel);border-radius:9px;padding:7px 13px;cursor:pointer}
+.btn:hover{border-color:#6d8197}
+.btn.pri{background:var(--yel);color:#1b232c;border-color:var(--yel);font-weight:700}
+.btn.pri:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:transparent}
+.btn.del{color:#ff8a7e;border-color:#7a3a35;background:transparent}
+.btn.sm{padding:4px 9px;font-size:.84rem}
+main{display:grid;grid-template-columns:300px 1fr;height:calc(100% - 55px)}
+aside{border-right:1px solid var(--line);overflow:auto;padding:12px;background:#1f2831}
+section#ed{overflow:auto;padding:18px 26px 80px}
+.zh{margin:12px 0 4px;font-size:.78rem;text-transform:uppercase;letter-spacing:.6px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.zh i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.ul{display:block;width:100%;text-align:left;border:1px solid transparent;background:var(--bg2);border-radius:9px;padding:8px 10px;margin:4px 0;cursor:pointer}
+.ul small{display:block;color:var(--mute);font-size:.78rem}
+.ul.on{border-color:var(--yel)}
+.ul.dirty b::after{content:" •";color:var(--yel)}
+h2{margin:0 0 6px;font-size:1.35rem}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.card h3{margin:0 0 8px;font-size:1.05rem;display:flex;align-items:center;gap:8px}
+.card h3 .tag{font-size:.72rem;padding:2px 8px;border-radius:12px;background:#11161c;color:var(--ink2);font-weight:400}
+label{display:block;margin:6px 0;font-size:.82rem;color:var(--ink2)}
+input[type=text],input[type=password],input:not([type]),select,textarea{display:block;width:100%;margin-top:3px;background:#141a20;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+textarea{min-height:64px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--blue);border-color:transparent}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+.it{border-left:4px solid var(--line);padding:10px 12px;margin:10px 0;background:#1d252e;border-radius:0 10px 10px 0;position:relative}
+.it[data-k=def]{border-color:#3c8dde}.it[data-k=tf]{border-color:#3fae5a}.it[data-k=qcm]{border-color:#f2b705}.it[data-k=num]{border-color:#c27a1e}.it[data-k=list]{border-color:#8a3d8f}.it[data-k=art]{border-color:#3f8f8a}
+.it .x{position:absolute;top:8px;right:8px}
+.it .kl{font-size:.75rem;text-transform:uppercase;letter-spacing:.5px;color:var(--mute)}
+.adds{display:flex;flex-wrap:wrap;gap:6px}
+.warn{color:#ffb35c;font-size:.84rem;margin:4px 0}
+.ok{color:#7fdc95}
+.help{color:var(--mute);font-size:.84rem}
+.help code{background:#11161c;padding:1px 5px;border-radius:4px;color:var(--ink2)}
+.empty{color:var(--ink2);text-align:center;margin-top:60px}
+.empty b{display:block;font-size:1.3rem;color:var(--ink);margin-bottom:8px}
+dialog{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:14px;max-width:640px;width:92%;padding:18px 20px}
+dialog::backdrop{background:#000a}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0e1318;border:1px solid var(--line);padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+#toast.on{opacity:1}
+.cnt{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 2px}
+.cnt span{background:#141a20;border-radius:8px;padding:3px 9px;font-size:.8rem;color:var(--ink2)}
+@media (max-width:820px){main{grid-template-columns:1fr;height:auto}aside{max-height:40vh}}
+</style>
+</head>
+<body>
+<header>
+  <h1>QHSE Quest <span>· Éditeur</span></h1>
+  <div id="status">Chargement…</div>
+  <button class="btn ghost" id="bImport">Import rapide</button>
+  <button class="btn ghost" id="bExport">Télécharger le fichier</button>
+  <button class="btn ghost" id="bSet">Réglages</button>
+  <button class="btn pri" id="bPub" disabled>Publier</button>
+</header>
+<main>
+  <aside>
+    <button class="btn pri" id="bNew" style="width:100%">+ Nouvelle unité</button>
+    <div id="list"></div>
+  </aside>
+  <section id="ed"></section>
+</main>
+
+<dialog id="dSet">
+  <h2>Réglages de publication</h2>
+  <p class="help">Pour publier, l’éditeur a besoin d’un <b>jeton d’accès GitHub</b> limité au dépôt <code>GrannyMaid/qhse-quest</code>. Il reste enregistré uniquement dans ce navigateur.</p>
+  <ol class="help">
+    <li>Ouvre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" style="color:#7fb6ff">github.com › Settings › Fine-grained tokens › Generate new token</a>.</li>
+    <li>Nom : « Éditeur QHSE Quest », expiration au choix (1 an max).</li>
+    <li><i>Repository access</i> : <b>Only select repositories</b> › <code>qhse-quest</code>.</li>
+    <li><i>Permissions › Repository permissions › Contents</i> : <b>Read and write</b>.</li>
+    <li>Génère le jeton, copie-le et colle-le ci-dessous.</li>
+  </ol>
+  <label>Jeton GitHub<input type="password" id="tok" autocomplete="off" placeholder="github_pat_…"></label>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+    <button class="btn del" id="tokDel">Oublier le jeton</button>
+    <button class="btn" id="tokCancel">Fermer</button>
+    <button class="btn pri" id="tokSave">Enregistrer</button>
+  </div>
+</dialog>
+
+<dialog id="dImp">
+  <h2>Import rapide</h2>
+  <p class="help">Colle tes notes de cours. Chaque ligne reconnue devient un élément de l’unité ouverte (ou d’une nouvelle unité) :</p>
+  <ul class="help">
+    <li><code>Terme : définition</code> → définition</li>
+    <li><code>V: affirmation vraie | explication</code> et <code>F: affirmation fausse | explication</code> → vrai/faux</li>
+    <li><code>? question | bonne réponse | mauvaise 1 ; mauvaise 2 ; mauvaise 3</code> → QCM</li>
+    <li><code># Nom de la liste</code> puis des lignes <code>- élément</code> (ou <code>1. élément</code> pour une liste ordonnée)</li>
+    <li><code>Art. L4121-1 : texte de l’article</code> → texte de référence</li>
+  </ul>
+  <textarea id="impTxt" style="min-height:220px" placeholder="Danger : propriété intrinsèque d’un équipement ou d’un produit pouvant causer un dommage.&#10;F: Le DUERP n’est obligatoire qu’à partir de 11 salariés | Il est obligatoire dès le 1er salarié.&#10;? Qui est responsable du DUERP ? | L’employeur | Le CSE ; Le médecin du travail ; L’inspection du travail&#10;# Les 9 principes généraux de prévention&#10;1. Éviter les risques&#10;2. Évaluer les risques qui ne peuvent être évités"></textarea>
+  <p id="impPrev" class="help"></p>
+  <div style="display:flex;gap:8px;justify-content:flex-end">
+    <button class="btn" id="impCancel">Annuler</button>
+    <button class="btn pri" id="impGo">Ajouter</button>
+  </div>
+</dialog>
+<div id="toast"></div>
+
+<script>
+const OWNER = 'GrannyMaid', REPO = 'qhse-quest', PATH = 'contenu.json';
+const ZONES = [["Accueil sécurité","Fondamentaux, culture et comportements sécurité","#2f7d4f"],["Bureau du préventeur","Document unique (DUERP)","#167794"],["Salle des normes","Normalisation, certification, accréditation","#7a5a2e"],["Service qualité","Démarche qualité, ISO 9001, gestion documentaire","#3d5a9e"],["Atelier amélioration","MARP, outils qualité, planification","#8a3d8f"],["Atelier mécanique","Machines, bruit, vibrations, électricité","#5b6b7a"],["Entrepôt logistique","Circulations, manutention, chutes","#c27a1e"],["Chantier","Hauteur, entreprises extérieures, coactivité","#d6a21e"],["Laboratoire","Risques chimiques, CMR, biologiques, HACCP","#3f8f8a"],["Zone ATEX","Incendie, explosion, ATEX","#c4472c"],["Station environnement","ISO 14001, ICPE, déchets, bilan carbone","#4f8a2f"],["Infirmerie","Santé, RPS, pénibilité, addictions","#b0476f"],["Centrale nucléaire","Rayonnements, sûreté, ISO 19443","#6b4fa0"],["Poste de sûreté","Sûreté-malveillance, cybersécurité, continuité","#8c2f39"],["Salle de pilotage","Réglementation, ISO 45001, MASE, indicateurs, CSE","#1d2b3a"]];
+const KINDS = { def: 'Définition', tf: 'Vrai / faux', qcm: 'QCM', num: 'Chiffre clé', list: 'Liste', art: 'Texte de référence' };
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const today = () => new Date().toISOString().slice(0, 10);
+const uidGen = () => Math.random().toString(36).slice(2, 10);
+let DOC = { app: 'QHSE Quest', v: 0, units: [] }, SHA = null, CUR = null, DIRTY = false;
+
+function toast(t) { const d = $('#toast'); d.textContent = t; d.classList.add('on'); clearTimeout(d._t); d._t = setTimeout(() => d.classList.remove('on'), 2600); }
+function setDirty(v) { DIRTY = v; $('#bPub').disabled = !v; saveDraft(); status(); }
+function saveDraft() { try { localStorage.setItem('qhse.editor.draft', JSON.stringify({ doc: DOC, sha: SHA, dirty: DIRTY })); } catch (e) { } }
+function status(msg) {
+  const n = DOC.units.length, it = DOC.units.reduce((a, u) => a + u.items.length, 0);
+  $('#status').innerHTML = msg || `${n} unité${n > 1 ? 's' : ''} ajoutée${n > 1 ? 's' : ''} · ${it} élément${it > 1 ? 's' : ''}${DOC.v ? ` · publié le ${new Date(DOC.v).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : ' · jamais publié'}${DIRTY ? ' · <b style="color:#f2b705">modifications non publiées</b>' : ''}`;
+}
+const b64dec = s => decodeURIComponent(escape(atob(s.replace(/\n/g, ''))));
+const b64enc = s => btoa(unescape(encodeURIComponent(s)));
+
+async function loadRemote() {
+  try {
+    const r = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${PATH}?t=${Date.now()}`, { headers: tokenHeaders() });
+    if (r.status === 404) return { doc: { app: 'QHSE Quest', v: 0, units: [] }, sha: null };
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    return { doc: JSON.parse(b64dec(j.content)), sha: j.sha };
+  } catch (e) {
+    const r = await fetch(`https://${OWNER.toLowerCase()}.github.io/${REPO}/${PATH}?t=${Date.now()}`);
+    if (r.ok) return { doc: await r.json(), sha: null };
+    throw e;
+  }
+}
+function tokenHeaders() { const t = localStorage.getItem('qhse.editor.token'); return t ? { Authorization: 'Bearer ' + t, Accept: 'application/vnd.github+json' } : { Accept: 'application/vnd.github+json' }; }
+
+async function init() {
+  let draft = null; try { draft = JSON.parse(localStorage.getItem('qhse.editor.draft') || 'null'); } catch (e) { }
+  try {
+    const { doc, sha } = await loadRemote();
+    if (draft && draft.dirty && draft.doc && draft.doc.v === doc.v) { DOC = draft.doc; SHA = sha; DIRTY = true; toast('Brouillon non publié restauré'); }
+    else if (draft && draft.dirty && draft.doc && draft.doc.v !== doc.v) {
+      if (confirm('Un brouillon non publié existe, mais le contenu en ligne a changé depuis. Garder le brouillon (OK) ou repartir du contenu en ligne (Annuler) ?')) { DOC = draft.doc; DOC.v = doc.v; DIRTY = true; } else { DOC = doc; }
+      SHA = sha;
+    } else { DOC = doc; SHA = sha; }
+  } catch (e) {
+    if (draft && draft.doc) { DOC = draft.doc; SHA = draft.sha; DIRTY = !!draft.dirty; toast('Hors ligne : brouillon local chargé'); }
+  }
+  DOC.units = (DOC.units || []).map(u => Object.assign({ id: uidGen(), items: [], syn: {} }, u));
+  DOC.units.forEach(u => u.items.forEach(it => { if (!it._id) it._id = uidGen(); }));
+  $('#bPub').disabled = !DIRTY;
+  renderList(); renderEd(); status();
+}
+
+function renderList() {
+  let h = '';
+  ZONES.forEach((z, zi) => {
+    const us = DOC.units.filter(u => +u.zone === zi);
+    if (!us.length) return;
+    h += `<div class="zh"><i style="background:${z[2]}"></i>${esc(z[0])}</div>`;
+    us.forEach(u => { h += `<button class="ul${CUR === u ? ' on' : ''}" data-u="${u.id}"><b>${esc(u.title || 'Sans titre')}</b><small>${u.items.length} élément${u.items.length > 1 ? 's' : ''}${u.date ? ' · ' + esc(u.date) : ''}</small></button>`; });
+  });
+  if (!DOC.units.length) h = '<p class="help" style="margin-top:14px">Aucune unité ajoutée pour l’instant. Crée la première après ta journée de cours.</p>';
+  $('#list').innerHTML = h;
+  document.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { CUR = DOC.units.find(u => u.id === b.dataset.u); renderList(); renderEd(); });
+}
+
+function itemForm(it) {
+  const f = (key, label, ta) => `<label>${label}${ta ? `<textarea data-f="${key}">${esc(it[key] || '')}</textarea>` : `<input data-f="${key}" value="${esc(it[key] || '')}">`}</label>`;
+  const fl = (key, label, ph) => `<label>${label}<textarea data-fl="${key}" placeholder="${esc(ph || 'Une réponse par ligne')}">${esc((it[key] || []).join('\n'))}</textarea></label>`;
+  let h = `<div class="it" data-k="${it.k}" data-i="${it._id}"><button class="btn del sm x" data-delit="${it._id}">Supprimer</button><div class="kl">${KINDS[it.k]}</div>`;
+  if (it.k === 'def') h += `<div class="row">${f('term', 'Terme')}<div></div></div>${f('def', 'Définition', 1)}${f('more', 'Complément (facultatif)')}`;
+  if (it.k === 'tf') h += `${f('s', 'Affirmation', 1)}<label>Cette affirmation est…<select data-fb="v"><option value="1"${it.v ? ' selected' : ''}>Vraie</option><option value="0"${!it.v ? ' selected' : ''}>Fausse</option></select></label>${f('why', 'Explication (affichée après la réponse)')}`;
+  if (it.k === 'qcm') h += `${f('q', 'Question', 1)}${f('a', 'Bonne réponse')}${fl('bad', 'Mauvaises réponses (1 à 3, une par ligne)')}${f('why', 'Explication')}`;
+  if (it.k === 'num') h += `${f('q', 'Ce que représente le chiffre (ex. « Seuil d’exposition sonore déclenchant l’action »)', 1)}<div class="row">${f('a', 'Bonne valeur (ex. 80 dB(A))')}<div></div></div>${fl('bad', 'Valeurs fausses plausibles (une par ligne)')}${f('more', 'Complément')}`;
+  if (it.k === 'list') h += `${f('name', 'Nom de la liste')}${fl('items', 'Éléments (un par ligne)', 'Un élément par ligne')}<label><input type="checkbox" data-fb="ordered"${it.ordered ? ' checked' : ''} style="display:inline;width:auto"> L’ordre compte (étapes, hiérarchie)</label>${f('more', 'Complément')}`;
+  if (it.k === 'art') h += `<div class="row">${f('ref', 'Référence (ex. L4121-1, ISO 45001 § 6.1)')}<div></div></div>${f('txt', 'Contenu', 1)}${f('more', 'Complément')}`;
+  const w = itemWarn(it); if (w) h += `<div class="warn">⚠ ${esc(w)}</div>`;
+  return h + '</div>';
+}
+function itemWarn(it) {
+  if (it.k === 'def' && (!it.term || !it.def)) return 'Terme et définition obligatoires.';
+  if (it.k === 'tf' && !it.s) return 'Affirmation obligatoire.';
+  if ((it.k === 'qcm' || it.k === 'num') && (!it.q || !it.a || !(it.bad || []).length)) return 'Question, bonne réponse et au moins une mauvaise réponse obligatoires.';
+  if (it.k === 'list' && (!it.name || (it.items || []).length < 2)) return 'Nom et au moins 2 éléments obligatoires.';
+  if (it.k === 'art' && (!it.ref || !it.txt)) return 'Référence et contenu obligatoires.';
+  return '';
+}
+function renderEd() {
+  const u = CUR;
+  if (!u) { $('#ed').innerHTML = `<div class="empty"><b>Ajoute le contenu de tes journées de cours</b>Crée une unité (un chapitre ou une séance), remplis notions, vrai/faux et QCM, puis clique sur <b>Publier</b> :<br>les téléphones des camarades reçoivent la mise à jour à leur prochaine ouverture de l’appli.</div>`; return; }
+  const cnt = Object.keys(KINDS).map(k => [k, u.items.filter(i => i.k === k).length]).filter(x => x[1]);
+  $('#ed').innerHTML = `
+  <div style="display:flex;align-items:center;gap:10px"><h2 style="flex:1">${esc(u.title || 'Nouvelle unité')}</h2><button class="btn del sm" id="delU">Supprimer l’unité</button></div>
+  <div class="cnt">${cnt.map(([k, n]) => `<span>${n} ${KINDS[k].toLowerCase()}</span>`).join('') || '<span>aucun élément</span>'}</div>
+  ${u.items.length < 4 ? '<p class="warn">Conseil : au moins 4 éléments par unité pour des leçons variées.</p>' : ''}
+  <div class="card"><h3>Unité</h3>
+    <div class="row3"><label>Titre (visible dans l’appli)<input id="uTitle" value="${esc(u.title)}" maxlength="90" placeholder="ex. Le plan de prévention"></label>
+    <label>Zone du site<select id="uZone">${ZONES.map((z, i) => `<option value="${i}"${+u.zone === i ? ' selected' : ''}>${esc(z[0])}</option>`).join('')}</select></label>
+    <label>Date du cours<input id="uDate" type="date" value="${esc(u.date || '')}"></label></div>
+    <label>Introduction (une phrase)<input id="uIntro" value="${esc(u.intro || '')}" maxlength="300"></label>
+    <p class="help">Zone choisie : ${esc(ZONES[+u.zone][1])}</p>
+  </div>
+  <div class="card"><h3>Éléments <span class="tag">deviennent des exercices</span></h3>
+    <div id="items">${u.items.map(itemForm).join('')}</div>
+    <div class="adds">${Object.entries(KINDS).map(([k, n]) => `<button class="btn sm" data-add="${k}">+ ${n}</button>`).join('')}</div>
+  </div>
+  <div class="card"><h3>Fiche de synthèse <span class="tag">facultatif</span></h3>
+    <label>Idée-force (la phrase à retenir)<textarea id="sI">${esc(u.syn.i || '')}</textarea></label>
+    <div class="row"><label>L’essentiel (une idée par ligne)<textarea id="sE">${esc((u.syn.e || []).join('\n'))}</textarea></label>
+    <label>Pièges à éviter (un par ligne)<textarea id="sP">${esc((u.syn.p || []).join('\n'))}</textarea></label></div>
+    <label>Mémo / moyen mnémotechnique<input id="sM" value="${esc(u.syn.m || '')}"></label>
+    <p class="help">Si tu laisses vide, la fiche reprend automatiquement l’introduction et les définitions.</p>
+  </div>`;
+  const bind = (sel, fn) => { const e = $(sel); e.oninput = e.onchange = () => { fn(e.value); setDirty(true); }; };
+  bind('#uTitle', v => { u.title = v; $('#ed h2').textContent = v || 'Nouvelle unité'; renderList(); });
+  bind('#uZone', v => { u.zone = +v; renderList(); });
+  bind('#uDate', v => { u.date = v; renderList(); });
+  bind('#uIntro', v => u.intro = v);
+  bind('#sI', v => u.syn.i = v);
+  bind('#sE', v => u.syn.e = v.split('\n').map(s => s.trim()).filter(Boolean));
+  bind('#sP', v => u.syn.p = v.split('\n').map(s => s.trim()).filter(Boolean));
+  bind('#sM', v => u.syn.m = v);
+  $('#delU').onclick = () => { if (!confirm(`Supprimer l’unité « ${u.title || 'Sans titre'} » et ses ${u.items.length} éléments ?`)) return; DOC.units.splice(DOC.units.indexOf(u), 1); CUR = null; setDirty(true); renderList(); renderEd(); };
+  document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
+    const k = b.dataset.add, it = { _id: uidGen(), k };
+    if (k === 'tf') it.v = true; if (k === 'qcm' || k === 'num') it.bad = []; if (k === 'list') { it.items = []; it.ordered = false; }
+    u.items.push(it); setDirty(true); renderEd(); renderList();
+    const el = document.querySelector(`[data-i="${it._id}"]`); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); const f = el.querySelector('input,textarea'); f && f.focus();
+  });
+  document.querySelectorAll('#items .it').forEach(el => {
+    const it = u.items.find(x => x._id === el.dataset.i);
+    el.querySelectorAll('[data-f]').forEach(e => e.oninput = () => { it[e.dataset.f] = e.value; setDirty(true); refreshWarn(el, it); });
+    el.querySelectorAll('[data-fl]').forEach(e => e.oninput = () => { it[e.dataset.fl] = e.value.split('\n').map(s => s.trim()).filter(Boolean); setDirty(true); refreshWarn(el, it); });
+    el.querySelectorAll('[data-fb]').forEach(e => e.onchange = () => { it[e.dataset.fb] = e.type === 'checkbox' ? e.checked : e.value === '1'; setDirty(true); });
+  });
+  document.querySelectorAll('[data-delit]').forEach(b => b.onclick = () => { u.items = u.items.filter(x => x._id !== b.dataset.delit); setDirty(true); renderEd(); renderList(); });
+}
+function refreshWarn(el, it) { let w = el.querySelector('.warn'); const t = itemWarn(it); if (!t) { if (w) w.remove(); return; } if (!w) { w = document.createElement('div'); w.className = 'warn'; el.appendChild(w); } w.textContent = '⚠ ' + t; }
+
+function newUnit() {
+  const u = { id: uidGen(), zone: CUR ? CUR.zone : 1, title: '', intro: '', date: today(), items: [], syn: {} };
+  DOC.units.push(u); CUR = u; setDirty(true); renderList(); renderEd(); $('#uTitle').focus();
+}
+
+function parseNotes(txt) {
+  const out = []; let list = null;
+  txt.split(/\r?\n/).forEach(raw => {
+    const l = raw.trim(); if (!l) { list = null; return; }
+    let m;
+    if ((m = l.match(/^#\s*(.+)/))) { list = { _id: uidGen(), k: 'list', name: m[1].trim(), items: [], ordered: false }; out.push(list); return; }
+    if (list && (m = l.match(/^(?:[-•*]|(\d+)[.)])\s*(.+)/))) { list.items.push(m[2].trim()); if (m[1]) list.ordered = true; return; }
+    list = null;
+    if ((m = l.match(/^([VF])\s*[:：]\s*(.+)/i))) { const [s, why] = m[2].split('|').map(x => x.trim()); out.push({ _id: uidGen(), k: 'tf', s, v: m[1].toUpperCase() === 'V', why: why || '' }); return; }
+    if ((m = l.match(/^\?\s*(.+)/))) { const p = m[1].split('|').map(x => x.trim()); if (p.length >= 3) out.push({ _id: uidGen(), k: 'qcm', q: p[0], a: p[1], bad: p[2].split(';').map(x => x.trim()).filter(Boolean).slice(0, 3), why: p[3] || '' }); return; }
+    if ((m = l.match(/^(?:art(?:icle)?\.?\s*)([A-Z]?\d[\w.-]*)\s*[:：–—-]\s*(.+)/i))) { out.push({ _id: uidGen(), k: 'art', ref: m[1], txt: m[2] }); return; }
+    if ((m = l.match(/^([^:：]{2,80}?)\s*(?:[:：]|\s[–—]\s)\s*(.{6,})$/))) { out.push({ _id: uidGen(), k: 'def', term: m[1].trim(), def: m[2].trim() }); return; }
+  });
+  return out.filter(it => !itemWarn(it));
+}
+
+async function publish() {
+  const tok = localStorage.getItem('qhse.editor.token');
+  if (!tok) { $('#dSet').showModal(); toast('Ajoute d’abord ton jeton GitHub'); return; }
+  const bad = DOC.units.filter(u => !u.title.trim());
+  if (bad.length) { toast('Une unité n’a pas de titre'); CUR = bad[0]; renderList(); renderEd(); return; }
+  const btn = $('#bPub'); btn.disabled = true; btn.textContent = 'Publication…';
+  try {
+    const cur = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${PATH}?t=${Date.now()}`, { headers: tokenHeaders() });
+    let sha = null; if (cur.ok) sha = (await cur.json()).sha;
+    const out = { app: 'QHSE Quest', v: Date.now(), updated: new Date().toISOString(), units: DOC.units.map(u => ({ id: u.id, zone: +u.zone, title: u.title.trim(), intro: (u.intro || '').trim(), date: u.date || '', items: u.items.filter(it => !itemWarn(it)).map(({ _id, ...r }) => r), syn: u.syn || {} })) };
+    const r = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${PATH}`, { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, tokenHeaders()), body: JSON.stringify({ message: `Contenu de cours : ${out.units.length} unités (${new Date().toLocaleDateString('fr-FR')})`, content: b64enc(JSON.stringify(out, null, 1)), sha: sha || undefined }) });
+    if (r.status === 401 || r.status === 403) throw new Error('Jeton refusé : vérifie qu’il a l’accès « Contents : Read and write » sur qhse-quest.');
+    if (!r.ok) throw new Error('Erreur GitHub ' + r.status);
+    const j = await r.json(); SHA = j.content.sha; DOC.v = out.v;
+    setDirty(false); toast('Publié ! Les téléphones le recevront d’ici 1 à 2 minutes.');
+  } catch (e) { toast(e.message || 'Publication impossible'); btn.disabled = false; }
+  btn.textContent = 'Publier';
+}
+
+$('#bNew').onclick = newUnit;
+$('#bPub').onclick = publish;
+$('#bSet').onclick = () => { $('#tok').value = localStorage.getItem('qhse.editor.token') || ''; $('#dSet').showModal(); };
+$('#tokCancel').onclick = () => $('#dSet').close();
+$('#tokSave').onclick = () => { const v = $('#tok').value.trim(); if (v) localStorage.setItem('qhse.editor.token', v); $('#dSet').close(); toast(v ? 'Jeton enregistré' : 'Aucun jeton'); };
+$('#tokDel').onclick = () => { localStorage.removeItem('qhse.editor.token'); $('#tok').value = ''; toast('Jeton oublié'); };
+$('#bExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(Object.assign({}, DOC, { v: Date.now() }), null, 1)], { type: 'application/json' })); a.download = 'contenu.json'; a.click(); };
+$('#bImport').onclick = () => { $('#impTxt').value = ''; $('#impPrev').textContent = ''; $('#dImp').showModal(); };
+$('#impCancel').onclick = () => $('#dImp').close();
+$('#impTxt').oninput = () => { const p = parseNotes($('#impTxt').value); const c = {}; p.forEach(i => c[i.k] = (c[i.k] || 0) + 1); $('#impPrev').textContent = p.length ? 'Reconnu : ' + Object.entries(c).map(([k, n]) => `${n} ${KINDS[k].toLowerCase()}`).join(', ') : ''; };
+$('#impGo').onclick = () => {
+  const p = parseNotes($('#impTxt').value); if (!p.length) return toast('Aucune ligne reconnue');
+  if (!CUR) newUnit();
+  CUR.items.push(...p); setDirty(true); $('#dImp').close(); renderList(); renderEd(); toast(`${p.length} éléments ajoutés`);
+};
+window.addEventListener('beforeunload', e => { if (DIRTY) { e.preventDefault(); e.returnValue = ''; } });
+init();
+</script>
+</body>
+</html>
